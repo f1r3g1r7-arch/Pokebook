@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pokébook ♡ — Álbum de Cartas Personalizadas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(145deg, #fff1f2 0%, #f5f3ff 50%, #fffbeb 100%);
+      min-height: 100vh;
+      color: #1e293b;
+      margin: 0;
+    }
+    button, input, select, textarea, label {
+      touch-action: manipulation;
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-160%) skewX(-20deg); }
+      100% { transform: translateX(260%) skewX(-20deg); }
+    }
+    .holo-sheen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 55%;
+      background: linear-gradient(to right, transparent, rgba(255,255,255,0.6), transparent);
+      transform: translateX(-160%) skewX(-20deg);
+      animation: shimmer 3.6s infinite ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes floatSparkle {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+    .animate-float-badge {
+      animation: floatSparkle 1.8s infinite ease-in-out;
+    }
+    @keyframes cardHighlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.9); transform: scale(1.06); }
+      65% { box-shadow: 0 0 0 18px rgba(244, 63, 94, 0); transform: scale(1.02); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); transform: scale(1); }
+    }
+    .just-unlocked-glow {
+      animation: cardHighlightPulse 1.4s ease-out 3;
+      border-radius: 1rem;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="pb-24 sm:pb-12">
+
+  <!-- TOAST DE NOTIFICAÇÃO -->
+  <div id="toast" class="fixed bottom-24 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-full bg-slate-900/95 text-white text-xs sm:text-sm font-extrabold shadow-2xl border border-slate-700 items-center gap-2 whitespace-nowrap max-w-[92vw]">
+    <span class="text-amber-400 shrink-0">✨</span>
+    <span id="toast-text" class="truncate">Atualizado!</span>
+  </div>
+
+  <!-- CABEÇALHO FIXO -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-rose-100 shadow-xs">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
+      <button type="button" data-nav="collector" class="flex items-center gap-2 text-left focus:outline-none min-w-0">
+        <div class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-slate-800 overflow-hidden shadow-xs shrink-0">
+          <div class="w-full h-1/2 bg-rose-500"></div>
+          <div class="w-full h-1/2 bg-white"></div>
+          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 bg-slate-800"></div>
+          <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-800"></div>
+        </div>
+        <div class="min-w-0">
+          <div class="font-black text-base sm:text-xl tracking-tight text-slate-800 flex items-center gap-1 truncate">
+            <span>Pokébook</span>
+            <span class="text-rose-500">♡</span>
+          </div>
+          <span id="save-status-top" class="block text-[9px] sm:text-[10px] font-bold text-emerald-600 -mt-0.5 truncate">
+            ✓ Salvamento automático ativo
+          </span>
+        </div>
+      </button>
+
+      <!-- Controles do Topo: Botão de Música 8-bit + Alternador de Abas -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="btn-audio-toggle"
+          type="button"
+          title="Ligar ou desligar trilha sonora 8-bit"
+          class="px-2.5 sm:px-3 py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs active:scale-95 flex items-center gap-1"
+        >
+          <span id="audio-icon">🎵</span>
+          <span id="audio-label" class="hidden xs:inline sm:inline">Música ON</span>
+        </button>
+
+        <div class="flex items-center gap-1 bg-purple-50/90 p-1 rounded-full border border-purple-100">
+          <button id="top-btn-collector" type="button" data-nav="collector" class="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-xs">
+            📖 Álbum
+          </button>
+          <button id="top-btn-admin" type="button" data-nav="admin" class="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all text-slate-700 hover:bg-white">
+            🛡️ Admin
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       VISÃO 1: PAINEL DO COLECIONADOR (ÁLBUM DO PÊ)
+  ====================================================================== -->
+  <main id="view-collector" class="max-w-6xl mx-auto px-3 sm:px-5 pt-5 space-y-5">
+
+    <!-- Progresso & Caixa de Desbloqueio -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Resumo da Coleção -->
+      <div class="lg:col-span-5 bg-white/95 rounded-3xl p-5 border border-rose-100 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 bg-rose-50 px-3 py-1 rounded-full">
+              ★ Progresso da Coleção
+            </span>
+            <span id="col-percent" class="text-2xl font-black text-slate-800">0%</span>
+          </div>
+
+          <div class="mt-3 flex items-baseline justify-between gap-2">
+            <div>
+              <span id="col-count" class="text-3xl font-black text-slate-800">0</span>
+              <span class="text-sm font-bold text-slate-400">/ <span id="col-total">113</span> cartas</span>
+            </div>
+            <div class="text-right">
+              <span id="col-value" class="inline-block text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                R$ 0,00
+              </span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">
+                de <span id="col-total-value">R$ 613,00</span> totais
+              </span>
+            </div>
+          </div>
+
+          <p id="col-subtitle" class="text-xs text-slate-500 mt-2">
+            Digite o nome da sua primeira carta física ao lado para desbloqueá-la! Faltam <span class="font-bold">113</span> cartas.
+          </p>
+        </div>
+
+        <div class="mt-4">
+          <div class="w-full h-3.5 bg-purple-100/70 rounded-full overflow-hidden p-0.5 border border-purple-200/60">
+            <div id="col-bar" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-purple-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desbloqueio pelo Nome da Carta Física -->
+      <div class="lg:col-span-7 bg-gradient-to-br from-rose-500 via-pink-500 to-purple-600 rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+        <div class="relative z-10">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl shrink-0">🎁</div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-black tracking-tight">Ganhou uma carta física?</h2>
+              <p class="text-xs sm:text-sm text-rose-100">Digite o nome escrito na carta para revelá-la e salvar no álbum!</p>
+            </div>
+          </div>
+
+          <form id="unlock-form" class="mt-4 flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="unlock-input"
+              type="text"
+              autocomplete="off"
+              autocapitalize="words"
+              placeholder="Ex: Pe e Isa"
+              class="flex-1 px-4 py-3.5 rounded-2xl bg-white text-slate-800 placeholder:text-slate-400 font-bold text-sm sm:text-base shadow-inner focus:outline-none focus:ring-4 focus:ring-amber-300/60"
+            />
+            <button type="submit" class="px-6 py-3.5 rounded-2xl bg-amber-300 hover:bg-amber-200 active:scale-95 text-slate-900 font-black text-sm sm:text-base shadow-md transition-all shrink-0">
+              ✨ Desbloquear Carta
+            </button>
+          </form>
+
+          <div id="unlock-feedback" class="hidden mt-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros do Álbum -->
+    <div class="bg-white/95 rounded-2xl p-3.5 border border-rose-100 shadow-2xs space-y-3">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" data-cfilter="all" id="cfilter-all" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-slate-800 text-white">
+            Todas (113)
+          </button>
+          <button type="button" data-cfilter="unlocked" id="cfilter-unlocked" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-rose-50 text-rose-600">
+            🔓 Desbloqueadas (0)
+          </button>
+          <button type="button" data-cfilter="locked" id="cfilter-locked" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-purple-50 text-purple-700">
+            🔒 Bloqueadas (113)
+          </button>
+        </div>
+
+        <input
+          id="collector-search"
+          type="text"
+          placeholder="🔍 Buscar desbloqueada ou PB001..."
+          class="sm:w-64 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:border-rose-400 focus:bg-white outline-none"
+        />
+      </div>
+
+      <!-- Filtro por Elemento -->
+      <div id="collector-type-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100"></div>
+    </div>
+
+    <!-- Grade de Cartas do Colecionador -->
+    <div id="collector-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
+  </main>
+
+  <!-- =====================================================================
+       VISÃO 2: PAINEL DE ADMINISTRAÇÃO (ADMIN ISA)
+  ====================================================================== -->
+  <main id="view-admin" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-5 space-y-5">
+
+    <!-- Tela de Bloqueio por PIN Secreto -->
+    <div id="admin-pin-lock" class="max-w-md mx-auto my-8 bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-rose-100 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-3">🔐</div>
+      <h2 class="text-xl font-black text-slate-800">Área da Administradora ♡</h2>
+      <p class="text-xs text-slate-500 mt-1">Informe o código de acesso para continuar.</p>
+      <form id="admin-pin-form" class="mt-5 space-y-3">
+        <input
+          id="admin-pin-input"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="••••••••"
+          class="w-full px-4 py-3.5 rounded-xl border border-slate-200 text-center text-lg font-black tracking-widest focus:border-rose-400 outline-none"
+        />
+        <p id="admin-pin-error" class="hidden text-xs font-bold text-rose-600">Código inválido.</p>
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-extrabold text-sm transition-all">
+          Entrar
+        </button>
+      </form>
+    </div>
+
+    <!-- Conteúdo do Painel Administrativo -->
+    <div id="admin-content" class="hidden space-y-5">
+      <!-- Cabeçalho Admin -->
+      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-block text-[11px] font-extrabold text-rose-600 bg-rose-50 px-3 py-1 rounded-full">
+              ✂️ Controle de Produção Manual
+            </span>
+            <span id="admin-save-badge" class="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full transition-all">
+              ✓ Salvamento automático ativo
+            </span>
+          </div>
+          <h1 class="text-2xl font-black text-slate-800 mt-1.5">Painel da Isa ♡</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Tudo que você edita, marca ou fotografa é salvo automaticamente no navegador.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-run-diagnostics" class="px-3.5 py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-xs shadow-2xs">
+            🧪 Rodar Teste Completo Agora
+          </button>
+          <button type="button" id="btn-reset-album" class="px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs shadow-2xs">
+            🔄 Resetar Álbum (0/113)
+          </button>
+          <button type="button" id="btn-new-card" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-extrabold text-xs shadow-xs">
+            + Nova Carta
+          </button>
+          <button type="button" id="btn-lock-admin" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs">
+            🔒 Bloquear Admin
+          </button>
+        </div>
+      </div>
+
+      <!-- Resultado do Auto-Teste Diagnóstico -->
+      <div id="diagnostic-box" class="hidden bg-slate-900 text-white rounded-3xl p-4 sm:p-5 border border-slate-700 shadow-lg space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-black text-sm text-amber-300">🧪 Relatório do Teste Funcional</h3>
+          <button type="button" id="btn-close-diag" class="text-xs font-bold text-slate-400 hover:text-white">Fechar ✕</button>
+        </div>
+        <ul id="diagnostic-list" class="text-xs space-y-1.5 text-slate-200"></ul>
+      </div>
+
+      <!-- Cards de Estatísticas de Produção -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+          <span class="text-xs font-bold text-slate-400">Catálogo Total</span>
+          <p id="adm-total" class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">113</p>
+          <span id="adm-total-val" class="text-[11px] text-slate-500">Total: R$ 613,00</span>
+        </div>
+
+        <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 shadow-2xs">
+          <span class="text-xs font-bold text-emerald-700">Produzidas à Mão</span>
+          <p id="adm-produced" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">1</p>
+          <span id="adm-produced-pct" class="text-[11px] font-bold text-emerald-700">1% concluído</span>
+        </div>
+
+        <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 shadow-2xs">
+          <span class="text-xs font-bold text-amber-800">Faltam Fazer</span>
+          <p id="adm-pending" class="text-2xl sm:text-3xl font-black text-amber-700 mt-1">112</p>
+          <span id="adm-pending-sub" class="text-[11px] text-amber-700">cartas pendentes</span>
+        </div>
+
+        <div class="bg-rose-50 rounded-2xl p-4 border border-rose-200 shadow-2xs">
+          <span class="text-xs font-bold text-rose-700">Álbum do Pê</span>
+          <p id="adm-unlocked" class="text-2xl sm:text-3xl font-black text-rose-600 mt-1">0</p>
+          <span id="adm-unlocked-val" class="text-[11px] font-bold text-rose-600">R$ 0,00 revelados</span>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso Física -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold mb-2">
+          <span class="text-slate-600">Progresso da Produção Física</span>
+          <span id="adm-bar-label" class="text-emerald-600">1 de 113 feitas (1%)</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="adm-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 1%"></div>
+        </div>
+      </div>
+
+      <!-- Links de Compartilhamento e Backup -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-copy-col-link" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">
+            🔗 Copiar Link do Colecionador
+          </button>
+          <button type="button" id="btn-copy-adm-link" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+            🔗 Copiar Link Admin
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-export-backup" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs">
+            ⬇️ Exportar Backup (.json)
+          </button>
+          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs">
+            ⬆️ Importar Backup (.json)
+            <input id="input-import-backup" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Filtros Admin -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs space-y-3">
+        <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" data-afilter="all" id="afilter-all" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-slate-800 text-white">
+              Todas (113)
+            </button>
+            <button type="button" data-afilter="pending" id="afilter-pending" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-amber-50 text-amber-800">
+              ⏳ Pendentes (112)
+            </button>
+            <button type="button" data-afilter="produced" id="afilter-produced" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-emerald-50 text-emerald-700">
+              ✅ Produzidas (1)
+            </button>
+            <button type="button" data-afilter="unlocked" id="afilter-unlocked" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-rose-50 text-rose-600">
+              ♡ No Álbum Dele (0)
+            </button>
+          </div>
+
+          <input
+            id="admin-search"
+            type="text"
+            placeholder="🔍 Pesquisar nome ou PB001..."
+            class="md:w-72 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:border-rose-400 focus:bg-white outline-none"
+          />
+        </div>
+
+        <div id="admin-type-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100"></div>
+      </div>
+
+      <!-- Grade de Produção das Cartas -->
+      <div id="admin-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </div>
+  </main>
+
+  <!-- BARRA INFERIOR FIXA PARA CELULAR -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-rose-100 px-3 py-2 flex items-center gap-2 shadow-lg">
+    <button id="bot-btn-collector" type="button" data-nav="collector" class="flex-1 py-2.5 rounded-2xl text-xs font-black bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-xs">
+      📖 Álbum do Pê
+    </button>
+    <button id="bot-btn-admin" type="button" data-nav="admin" class="flex-1 py-2.5 rounded-2xl text-xs font-black bg-purple-50 text-slate-700">
+      🛡️ Admin Isa
+    </button>
+  </nav>
+
+  <!-- =====================================================================
+       MODAL DE REVELAÇÃO / VISUALIZAÇÃO DA CARTA + FOGOS DE ARTIFÍCIO
+  ====================================================================== -->
+  <div id="reveal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-xs overflow-y-auto">
+    <!-- Canvas de Fogos de Artifício -->
+    <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <div id="reveal-modal-inner" class="relative z-10 w-full max-w-sm flex flex-col items-center my-auto animate-pop">
+      <div id="reveal-badge" class="hidden mb-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-black text-xs sm:text-sm text-center shadow-2xl border-2 border-amber-200 animate-float-badge">
+        🎆 Parabéns, você desbloqueou a carta <span id="reveal-unlocked-name" class="underline decoration-amber-200"></span>! 🎆
+      </div>
+
+      <div id="reveal-card-box" class="w-full rounded-3xl p-4 sm:p-5 bg-white border-4 border-rose-400 shadow-2xl">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <button type="button" id="btn-close-reveal" class="mt-4 px-7 py-3.5 rounded-full bg-gradient-to-r from-amber-300 to-yellow-300 text-slate-900 font-black text-sm shadow-xl hover:brightness-105 active:scale-95 transition-all">
+        ✨ Ver Carta no Álbum
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE EDIÇÃO / UPLOAD DE FOTO DA CARTA (ADMIN ISA)
+  ====================================================================== -->
+  <div id="editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 backdrop-blur-xs overflow-y-auto">
+    <div id="editor-modal-inner" class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-rose-100 overflow-hidden my-auto animate-pop">
+      <div class="px-5 py-4 bg-gradient-to-r from-rose-500 to-pink-500 text-white flex items-center justify-between">
+        <div>
+          <h3 id="editor-title" class="font-extrabold text-base sm:text-lg">Editar Carta</h3>
+          <span class="block text-[11px] text-rose-100">Qualquer alteração aqui já salva automaticamente!</span>
+        </div>
+        <button type="button" id="btn-close-editor-top" class="w-8 h-8 rounded-full hover:bg-white/20 font-bold">✕</button>
+      </div>
+
+      <form id="editor-form" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="edit-id" />
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Número</label>
+            <input id="edit-number" type="number" min="1" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nome da Carta *</label>
+            <input id="edit-name" type="text" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Elemento</label>
+            <select id="edit-type" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Raridade</label>
+            <select id="edit-rarity" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Preço (R$)</label>
+            <input id="edit-price" type="number" step="0.5" min="0" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+          </div>
+        </div>
+
+        <!-- Upload de Foto -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <label class="block text-xs font-bold text-slate-700">Foto / Arte da Carta (salva automaticamente ao escolher)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <label class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-100 text-rose-700 font-bold text-xs shrink-0">
+              📷 Escolher da Galeria
+              <input id="edit-file-input" type="file" accept="image/*" class="hidden" />
+            </label>
+            <input id="edit-image-url" type="text" placeholder="Ou cole link da imagem..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+          </div>
+          <div id="edit-preview-box" class="hidden items-center gap-3 pt-1">
+            <img id="edit-preview-img" src="" alt="Prévia" class="w-16 h-20 rounded-xl object-cover border border-slate-300" />
+            <button type="button" id="btn-clear-image" class="text-xs text-rose-600 font-bold underline">Remover foto</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Dedicatória / Descrição</label>
+          <textarea id="edit-note" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+
+        <div class="flex flex-wrap gap-4">
+          <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+            <input id="edit-produced" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+            Produzida à mão
+          </label>
+          <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+            <input id="edit-unlocked" type="checkbox" class="w-4 h-4 accent-rose-600" />
+            Desbloqueada no álbum dele
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-editor" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Fechar</button>
+          <button type="submit" id="btn-submit-editor" class="px-6 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-rose-500 to-pink-500 shadow-sm">✓ Confirmar e Fechar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       LÓGICA DA APLICAÇÃO + SINTETIZADOR CHIPTUNE POKÉMON (8-BIT)
+  ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 0. MOTOR DE ÁUDIO CHIPTUNE POKÉMON (8-BIT NATIVO VIA WEB AUDIO API)
+      //    - Modo 'calm': Música calminha estilo Pallet Town / Centro Pokémon
+      //    - Modo 'celebrate': Jingle de captura + tema animado de vitória
+      // =====================================================================
+      const PokeAudio = (function () {
+        let ctx = null;
+        let masterGain = null;
+        let isMuted = false;
+        let isPlaying = false;
+        let currentMode = 'calm'; // 'calm' | 'celebrate'
+        let stepTimer = null;
+        let stepIndex = 0;
+        let fanfarePauseUntil = 0;
+
+        // Frequências musicais (Hz)
+        const N = {
+          _: 0,
+          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+          C6: 1046.50
+        };
+
+        // Melodia 1: Calminha & Nostálgica (Estilo Pallet Town / Centro Pokémon)
+        // Cada passo = 260ms (~115 BPM suave)
+        const CALM_SEQUENCE = [
+          [N.G4, N.C3], [N.E4, N._],  [N.D4, N.G3], [N.C4, N._],
+          [N.D4, N.A3], [N.E4, N._],  [N.G4, N.E3], [N._,  N._],
+          [N.A4, N.F3], [N.G4, N._],  [N.E4, N.C3], [N.C4, N._],
+          [N.D4, N.G3], [N._,  N._],  [N.D4, N.B3], [N._,  N._],
+
+          [N.G4, N.C3], [N.E4, N._],  [N.D4, N.G3], [N.C4, N._],
+          [N.E4, N.A3], [N.G4, N._],  [N.A4, N.E3], [N.B4, N._],
+          [N.C5, N.F3], [N.B4, N._],  [N.A4, N.G3], [N.G4, N._],
+          [N.E4, N.C3], [N._,  N._],  [N.C4, N.G3], [N._,  N._]
+        ];
+
+        // Melodia 2: Animada de Vitória / Desbloqueio (Estilo Fanfarra / Ginásio Pokémon)
+        // Cada passo = 145ms (ritmo alegre e vibrante!)
+        const CELEBRATE_SEQUENCE = [
+          [N.C5, N.C3], [N.E5, N.G3], [N.G5, N.C4], [N.C6, N.E3],
+          [N.G5, N.G3], [N.E5, N.C3], [N.G5, N.G3], [N.C6, N.C4],
+          [N.A5, N.F3], [N.C6, N.A3], [N.B5, N.G3], [N.G5, N.B3],
+          [N.E5, N.C3], [N.G5, N.E3], [N.C6, N.G3], [N._,  N._],
+
+          [N.D5, N.G3], [N.F5, N.B3], [N.A5, N.D4], [N.B5, N.G3],
+          [N.C6, N.C4], [N.G5, N.E3], [N.E5, N.C3], [N.G5, N.G3],
+          [N.A5, N.F3], [N.B5, N.G3], [N.C6, N.C4], [N.D6 || 1174.66, N.G3],
+          [N.C6, N.C4], [N._,  N.G3], [N.C6, N.C4], [N._,  N._]
+        ];
+
+        function ensureContext() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            ctx = new AudioCtx();
+            masterGain = ctx.createGain();
+            masterGain.gain.value = isMuted ? 0 : 0.22;
+            masterGain.connect(ctx.destination);
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return true;
+        }
+
+        function playTone(freq, durationSec, waveType, volume, delaySec) {
+          if (isMuted || !freq || !ensureContext()) return;
+          const now = ctx.currentTime + (delaySec || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = waveType || 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+
+          osc.start(now);
+          osc.stop(now + durationSec + 0.02);
+        }
+
+        function scheduleLoop() {
+          if (stepTimer) clearTimeout(stepTimer);
+          if (!isPlaying || isMuted) return;
+
+          const nowMs = Date.now();
+          if (nowMs < fanfarePauseUntil) {
+            stepTimer = setTimeout(scheduleLoop, 100);
+            return;
+          }
+
+          if (currentMode === 'celebrate') {
+            const pair = CELEBRATE_SEQUENCE[stepIndex % CELEBRATE_SEQUENCE.length];
+            stepIndex++;
+            // Melodia brilhante em onda quadrada suave + baixo pulsante
+            if (pair[0]) playTone(pair[0], 0.13, 'square', 0.14, 0);
+            if (pair[1]) playTone(pair[1], 0.13, 'triangle', 0.22, 0);
+            stepTimer = setTimeout(scheduleLoop, 145);
+          } else {
+            const pair = CALM_SEQUENCE[stepIndex % CALM_SEQUENCE.length];
+            stepIndex++;
+            // Melodia doce e calminha em onda triangular + baixo suave
+            if (pair[0]) playTone(pair[0], 0.25, 'triangle', 0.20, 0);
+            if (pair[1]) playTone(pair[1], 0.28, 'sine', 0.22, 0);
+            stepTimer = setTimeout(scheduleLoop, 265);
+          }
+        }
+
+        function updateToggleUI() {
+          const btn = document.getElementById('btn-audio-toggle');
+          const icon = document.getElementById('audio-icon');
+          const label = document.getElementById('audio-label');
+          if (!btn || !icon || !label) return;
+
+          if (isMuted) {
+            btn.className = 'px-2.5 sm:px-3 py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all bg-slate-100 text-slate-500 border border-slate-200 active:scale-95 flex items-center gap-1';
+            icon.textContent = '🔇';
+            label.textContent = 'Música OFF';
+          } else {
+            btn.className = 'px-2.5 sm:px-3 py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs active:scale-95 flex items-center gap-1';
+            icon.textContent = currentMode === 'celebrate' ? '🎶' : '🎵';
+            label.textContent = 'Música ON';
+          }
+        }
+
+        function startBgm() {
+          if (isMuted) return;
+          if (!ensureContext()) return;
+          if (!isPlaying) {
+            isPlaying = true;
+            stepIndex = 0;
+            scheduleLoop();
+          }
+          updateToggleUI();
+        }
+
+        function setMode(mode) {
+          if (currentMode === mode) return;
+          currentMode = mode;
+          stepIndex = 0;
+          if (isPlaying && !isMuted) {
+            scheduleLoop();
+          }
+          updateToggleUI();
+        }
+
+        // Jingle clássico de captura / Level Up antes da música animada
+        function playUnlockFanfare() {
+          if (isMuted) return;
+          if (!ensureContext()) return;
+
+          const notes = [
+            { f: N.G4, d: 0.11, t: 0.00 },
+            { f: N.B4, d: 0.11, t: 0.11 },
+            { f: N.D5, d: 0.11, t: 0.22 },
+            { f: N.G5, d: 0.22, t: 0.33 },
+            { f: N.E5, d: 0.13, t: 0.58 },
+            { f: N.G5, d: 0.42, t: 0.72 }
+          ];
+
+          fanfarePauseUntil = Date.now() + 1180;
+          notes.forEach((n) => {
+            playTone(n.f, n.d, 'square', 0.18, n.t);
+            playTone(n.f / 2, n.d, 'triangle', 0.22, n.t);
+          });
+
+          setMode('celebrate');
+          if (!isPlaying) {
+            isPlaying = true;
+            scheduleLoop();
+          }
+        }
+
+        function playClickSfx() {
+          if (isMuted) return;
+          playTone(N.E5, 0.06, 'triangle', 0.14, 0);
+          playTone(N.A5, 0.08, 'triangle', 0.12, 0.045);
+        }
+
+        function playErrorSfx() {
+          if (isMuted) return;
+          playTone(N.E3, 0.14, 'sawtooth', 0.12, 0);
+          playTone(N.C3, 0.20, 'sawtooth', 0.12, 0.13);
+        }
+
+        function toggleMute() {
+          isMuted = !isMuted;
+          if (masterGain && ctx) {
+            masterGain.gain.setValueAtTime(isMuted ? 0 : 0.22, ctx.currentTime);
+          }
+          if (!isMuted) {
+            isPlaying = false;
+            startBgm();
+            playClickSfx();
+          } else {
+            isPlaying = false;
+            if (stepTimer) clearTimeout(stepTimer);
+            updateToggleUI();
+          }
+        }
+
+        return {
+          startBgm,
+          setMode,
+          playUnlockFanfare,
+          playClickSfx,
+          playErrorSfx,
+          toggleMute,
+          updateToggleUI
+        };
+      })();
+
+      // =====================================================================
+      // 1. CONSTANTES E CONFIGURAÇÕES (CHAVE DE PERSISTÊNCIA 'pokebook_v6_reset')
+      // =====================================================================
+      const ADMIN_SECRET_PIN = '15092009';
+      const STORAGE_KEY = 'pokebook_v6_reset';
+      const ADMIN_SESSION_KEY = 'pokebook_admin_v6';
+      const PE_ISA_OFFICIAL_PHOTO = 'GEM_PHOTO_74916155-F58D-44B4-B587-8CBD3FB7D90C_L0_001_recent_photo_944786E3-27BD-4C9B-8944-67477A6A7D58.jpg';
+
+      const state = {
+        cards: [],
+        isAdminAuthenticated: false,
+        collectorFilter: 'all',
+        collectorTypeFilter: 'all',
+        adminFilter: 'all',
+        adminTypeFilter: 'all',
+        tempUploadedImage: '',
+        toastTimer: null,
+        lastUnlockedCardId: null,
+        fireworksAnimId: null
+      };
+
+      try {
+        if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') {
+          state.isAdminAuthenticated = true;
+        }
+      } catch (e) {}
+
+      const TYPE_STYLES = {
+        Especial: { bg: 'from-pink-200 via-rose-100 to-purple-200', border: 'border-rose-400', badge: 'bg-rose-500 text-white', accent: '#e11d48', icon: '💖' },
+        Fogo:     { bg: 'from-orange-100 via-amber-50 to-red-100', border: 'border-orange-400', badge: 'bg-orange-600 text-white', accent: '#ea580c', icon: '🔥' },
+        Água:     { bg: 'from-sky-100 via-cyan-50 to-blue-100', border: 'border-sky-400', badge: 'bg-sky-600 text-white', accent: '#0284c7', icon: '💧' },
+        Planta:   { bg: 'from-emerald-100 via-green-50 to-lime-100', border: 'border-emerald-500', badge: 'bg-emerald-600 text-white', accent: '#059669', icon: '🌿' },
+        Elétrico: { bg: 'from-yellow-100 via-amber-50 to-yellow-200', border: 'border-yellow-400', badge: 'bg-yellow-500 text-slate-900', accent: '#eab308', icon: '⚡' },
+        Psíquico: { bg: 'from-purple-100 via-fuchsia-50 to-pink-100', border: 'border-purple-400', badge: 'bg-purple-600 text-white', accent: '#9333ea', icon: '🔮' },
+        Fada:     { bg: 'from-pink-100 via-rose-50 to-fuchsia-100', border: 'border-pink-400', badge: 'bg-pink-500 text-white', accent: '#ec4899', icon: '🌸' },
+        Normal:   { bg: 'from-stone-100 via-amber-50/40 to-neutral-200', border: 'border-stone-400', badge: 'bg-stone-600 text-white', accent: '#57534e', icon: '⭐' },
+        Dragão:   { bg: 'from-indigo-100 via-violet-50 to-amber-100', border: 'border-indigo-400', badge: 'bg-indigo-600 text-white', accent: '#4f46e5', icon: '🐉' },
+        Sombrio:  { bg: 'from-slate-200 via-zinc-100 to-stone-300', border: 'border-slate-600', badge: 'bg-slate-800 text-white', accent: '#334155', icon: '🌙' }
+      };
+
+      const RARITY_STYLES = {
+        'Comum':           { label: 'Comum', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
+        'Incomum':         { label: 'Incomum', badge: 'bg-sky-50 text-sky-700 border-sky-300' },
+        'Rara':            { label: 'Rara ★', badge: 'bg-amber-50 text-amber-800 border-amber-300' },
+        'Rara Holo':       { label: 'Rara Holo ✨', badge: 'bg-amber-100 text-amber-900 border-amber-400 font-bold' },
+        'Ultra Rara':      { label: 'Ultra Rara 💎', badge: 'bg-purple-100 text-purple-900 border-purple-400 font-bold' },
+        'Ilustração Rara': { label: 'Ilustração Rara 🎨', badge: 'bg-emerald-100 text-emerald-900 border-emerald-400 font-bold' },
+        'Especial':        { label: 'Especial ♡', badge: 'bg-rose-500 text-white border-rose-400 font-bold' }
+      };
+
+      // =====================================================================
+      // 2. CATÁLOGO OFICIAL DAS 113 CARTAS (PB001 A PB113)
+      // =====================================================================
+      const RAW_112_LIST = [
+        // Fogo (13) — PB002 a PB014
+        ['Brasalume', 'Fogo', 'Comum', 2], ['Chaminha', 'Fogo', 'Comum', 2], ['Faíscão', 'Fogo', 'Comum', 2], ['Pirocão', 'Fogo', 'Comum', 2],
+        ['Rubichama', 'Fogo', 'Incomum', 3], ['Fulgorito', 'Fogo', 'Incomum', 3], ['Brasaviva', 'Fogo', 'Incomum', 3],
+        ['Ígnisaur', 'Fogo', 'Rara', 5], ['Calorix', 'Fogo', 'Rara', 5], ['Fênixia', 'Fogo', 'Rara', 5],
+        ['Solardrake', 'Fogo', 'Rara Holo', 7], ['Infernaluz', 'Fogo', 'Ultra Rara', 10], ['Chamaeterna', 'Fogo', 'Ilustração Rara', 12],
+
+        // Água (13) — PB015 a PB027
+        ['Gotinha', 'Água', 'Comum', 2], ['Maréia', 'Água', 'Comum', 2], ['Bolhux', 'Água', 'Comum', 2], ['Orvalito', 'Água', 'Comum', 2],
+        ['Ondalina', 'Água', 'Incomum', 3], ['Coraluz', 'Água', 'Incomum', 3], ['Riachino', 'Água', 'Incomum', 3],
+        ['Aquaviv', 'Água', 'Rara', 5], ['Perolamar', 'Água', 'Rara', 5], ['Brisamar', 'Água', 'Rara', 5],
+        ['Hidralume', 'Água', 'Rara Holo', 7], ['Sirenís', 'Água', 'Ultra Rara', 10], ['Oceânis', 'Água', 'Ilustração Rara', 12],
+
+        // Planta (13) — PB028 a PB040
+        ['Brotinho', 'Planta', 'Comum', 2], ['Folhina', 'Planta', 'Comum', 2], ['Sementil', 'Planta', 'Comum', 2], ['Musguito', 'Planta', 'Comum', 2],
+        ['Florabela', 'Planta', 'Incomum', 3], ['Trevoluz', 'Planta', 'Incomum', 3], ['Jardimor', 'Planta', 'Incomum', 3],
+        ['Silvalume', 'Planta', 'Rara', 5], ['Botânix', 'Planta', 'Rara', 5], ['Verdelia', 'Planta', 'Rara', 5],
+        ['Florestaura', 'Planta', 'Rara Holo', 7], ['Primavéris', 'Planta', 'Ultra Rara', 10], ['Édenflor', 'Planta', 'Ilustração Rara', 12],
+
+        // Elétrico (12) — PB041 a PB052
+        ['Ampeluz', 'Elétrico', 'Comum', 2], ['Boltino', 'Elétrico', 'Comum', 2], ['Cintilux', 'Elétrico', 'Comum', 2], ['Dínamora', 'Elétrico', 'Comum', 2],
+        ['Elettrix', 'Elétrico', 'Incomum', 3], ['Faíscora', 'Elétrico', 'Incomum', 3], ['Glintvolt', 'Elétrico', 'Incomum', 3],
+        ['Jatovolt', 'Elétrico', 'Rara', 5], ['Kirael', 'Elétrico', 'Rara', 5],
+        ['Nimbuz', 'Elétrico', 'Rara Holo', 7], ['Pulsário', 'Elétrico', 'Ultra Rara', 10], ['Zintra', 'Elétrico', 'Ilustração Rara', 12],
+
+        // Psíquico (12) — PB053 a PB064
+        ['Adivél', 'Psíquico', 'Comum', 2], ['Brilhóculo', 'Psíquico', 'Comum', 2], ['Clarivox', 'Psíquico', 'Comum', 2], ['Devaneio', 'Psíquico', 'Comum', 2],
+        ['Enigmora', 'Psíquico', 'Incomum', 3], ['Futurél', 'Psíquico', 'Incomum', 3], ['Gnoseon', 'Psíquico', 'Incomum', 3],
+        ['Írismental', 'Psíquico', 'Rara', 5], ['Kairósia', 'Psíquico', 'Rara', 5],
+        ['Lúmenigma', 'Psíquico', 'Rara Holo', 7], ['Mentáli', 'Psíquico', 'Ultra Rara', 10], ['Nirvél', 'Psíquico', 'Ilustração Rara', 12],
+
+        // Fada (13) — PB065 a PB077
+        ['Açucel', 'Fada', 'Comum', 2], ['Belaflor', 'Fada', 'Comum', 2], ['Cintiluna', 'Fada', 'Comum', 2], ['Dulcibela', 'Fada', 'Comum', 2],
+        ['Estrelume', 'Fada', 'Incomum', 3], ['Florivie', 'Fada', 'Incomum', 3], ['Glimmora', 'Fada', 'Incomum', 3],
+        ['Lirabelle', 'Fada', 'Rara', 5], ['Melodina', 'Fada', 'Rara', 5], ['Ninfori', 'Fada', 'Rara', 5],
+        ['Pétaluz', 'Fada', 'Rara Holo', 7], ['Rosalume', 'Fada', 'Ultra Rara', 10], ['Serenelle', 'Fada', 'Ilustração Rara', 12],
+
+        // Normal (12) — PB078 a PB089
+        ['Amiguinho', 'Normal', 'Comum', 2], ['Pelúciax', 'Normal', 'Comum', 2], ['Nuvemim', 'Normal', 'Comum', 2], ['Fofuril', 'Normal', 'Comum', 2],
+        ['Carinhox', 'Normal', 'Incomum', 3], ['Melodux', 'Normal', 'Incomum', 3], ['Soneca', 'Normal', 'Incomum', 3],
+        ['Estrelito', 'Normal', 'Rara', 5], ['Harmonia', 'Normal', 'Rara', 5],
+        ['Luminar', 'Normal', 'Rara Holo', 7], ['Serenata', 'Normal', 'Ultra Rara', 10], ['Infinitum', 'Normal', 'Ilustração Rara', 12],
+
+        // Dragão (12) — PB090 a PB101
+        ['Auraldraco', 'Dragão', 'Comum', 2], ['Brumadrake', 'Dragão', 'Comum', 2], ['Celestrion', 'Dragão', 'Comum', 2], ['Dracelume', 'Dragão', 'Comum', 2],
+        ['Eclipsauro', 'Dragão', 'Incomum', 3], ['Fulgorax', 'Dragão', 'Incomum', 3], ['Granivyr', 'Dragão', 'Incomum', 3],
+        ['Ígniroth', 'Dragão', 'Rara', 5], ['Lunadrake', 'Dragão', 'Rara', 5],
+        ['Nuvendral', 'Dragão', 'Rara Holo', 7], ['Orvaldraco', 'Dragão', 'Ultra Rara', 10], ['Rubiwyvern', 'Dragão', 'Ilustração Rara', 12],
+
+        // Sombrio (12) — PB102 a PB113
+        ['Abismalha', 'Sombrio', 'Comum', 2], ['Breunox', 'Sombrio', 'Comum', 2], ['Corvombra', 'Sombrio', 'Comum', 2], ['Duskário', 'Sombrio', 'Comum', 2],
+        ['Escuriel', 'Sombrio', 'Incomum', 3], ['Feralume', 'Sombrio', 'Incomum', 3], ['Grimnox', 'Sombrio', 'Incomum', 3],
+        ['Infernix', 'Sombrio', 'Rara', 5], ['Jubisombra', 'Sombrio', 'Rara', 5],
+        ['Lobrisco', 'Sombrio', 'Rara Holo', 7], ['Mordrake', 'Sombrio', 'Ultra Rara', 10], ['Noxíria', 'Sombrio', 'Ilustração Rara', 12]
+      ];
+
+      function buildInitialCatalog() {
+        const starter = {
+          id: 'card_001',
+          number: 1,
+          name: 'Pe e Isa',
+          type: 'Especial',
+          rarity: 'Especial',
+          price: 25,
+          imageUrl: PE_ISA_OFFICIAL_PHOTO,
+          note: 'Estágio 1 • PS 780 • Evolui de Howlter • O melhor casal | Amor Destinado (+40): Eles sempre dão o melhor de si, são uma boa equipe, independente de tudo, sempre com a memória de tudo. | Ataques: Explosão de beijos, Sempre se escolher, Abraços por uma hora | Fraqueza: Se separar por muito tempo ♡ | Cancelamento: Sempre voltar um para o outro ♡ | "No matter where life takes us, our hearts will always find each other. ♡"',
+          produced: true,
+          unlocked: false, // Começa bloqueada (0/113) para teste funcional
+          updatedAt: Date.now()
+        };
+
+        const others = RAW_112_LIST.map((item, idx) => {
+          const num = idx + 2;
+          return {
+            id: 'card_' + String(num).padStart(3, '0'),
+            number: num,
+            name: item[0],
+            type: item[1],
+            rarity: item[2],
+            price: item[3],
+            imageUrl: '',
+            note: `Carta ${item[1]} (${item[2]}) • Coleção Pokébook ♡`,
+            produced: false,
+            unlocked: false,
+            updatedAt: Date.now()
+          };
+        });
+
+        return [starter, ...others];
+      }
+
+      // =====================================================================
+      // 3. SALVAMENTO AUTOMÁTICO COM VERIFICAÇÃO REAL
+      // =====================================================================
+      function setSaveStatus(statusType, customMessage) {
+        const badge = document.getElementById('admin-save-badge');
+        const topStatus = document.getElementById('save-status-top');
+        const timeStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        if (statusType === 'error') {
+          const errText = customMessage || '⚠️ Erro ao salvar no navegador!';
+          if (badge) {
+            badge.className = 'inline-flex items-center gap-1 text-[11px] font-extrabold text-rose-700 bg-rose-100 border border-rose-300 px-2.5 py-1 rounded-full';
+            badge.textContent = errText;
+          }
+          if (topStatus) {
+            topStatus.className = 'block text-[9px] sm:text-[10px] font-bold text-rose-600 -mt-0.5 truncate';
+            topStatus.textContent = errText;
+          }
+          return;
+        }
+
+        const okText = statusType === 'saved'
+          ? `✓ Salvo às ${timeStr}`
+          : '✓ Salvamento automático ativo';
+
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full transition-all';
+          badge.textContent = okText;
+        }
+        if (topStatus) {
+          topStatus.className = 'block text-[9px] sm:text-[10px] font-bold text-emerald-600 -mt-0.5 truncate';
+          topStatus.textContent = okText;
+        }
+      }
+
+      function saveState(markSavedNow) {
+        try {
+          const serialized = JSON.stringify(state.cards);
+          localStorage.setItem(STORAGE_KEY, serialized);
+
+          const readBack = localStorage.getItem(STORAGE_KEY);
+          if (!readBack || readBack !== serialized) {
+            setSaveStatus('error', '⚠️ Navegador bloqueou o salvamento!');
+            showToast('Atenção: o navegador não confirmou a gravação.');
+            return false;
+          }
+
+          setSaveStatus(markSavedNow ? 'saved' : 'ready');
+          return true;
+        } catch (err) {
+          setSaveStatus('error', '⚠️ Memória cheia! Exporte um backup.');
+          showToast('Erro ao salvar: memória cheia. Use Exportar Backup!');
+          return false;
+        }
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.cards = parsed;
+              setSaveStatus('ready');
+              return;
+            }
+          }
+        } catch (e) {}
+        state.cards = buildInitialCatalog();
+        saveState(false);
+      }
+
+      // =====================================================================
+      // 4. UTILITÁRIOS GERAIS
+      // =====================================================================
+      function normalizeText(str) {
+        return String(str || '')
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, ' ');
+      }
+
+      function fmtNum(n) {
+        return 'PB' + String(n || 0).padStart(3, '0');
+      }
+
+      function fmtPrice(p) {
+        return 'R$ ' + (Number(p) || 0).toFixed(2).replace('.', ',');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        const txt = document.getElementById('toast-text');
+        if (!el || !txt) return;
+        txt.textContent = msg;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }, 3200);
+      }
+
+      function copyToClipboard(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg);
+        } catch (err) {
+          showToast('Link: ' + text);
+        }
+      }
+
+      // =====================================================================
+      // 5. RENDERIZAÇÃO DA ARTE / FOTO DA CARTA
+      // =====================================================================
+      function getPeIsaFallbackSvg(large) {
+        return `
+          <div class="w-full h-full bg-gradient-to-b from-[#f9b4cc] via-[#f48fb1] to-[#ec6f9b] flex flex-col justify-between p-2 text-slate-900 relative overflow-hidden select-none">
+            <div class="relative z-10 flex items-center justify-between bg-white/90 rounded-full px-2 py-0.5 border border-rose-300 shadow-2xs">
+              <span class="text-[8px] font-black uppercase bg-rose-500 text-white px-1.5 rounded-full">Estágio 1</span>
+              <span class="${large ? 'text-xs' : 'text-[10px]'} font-black text-slate-900">Pe e Isa ☆</span>
+              <span class="text-[9px] font-black text-rose-700">PS 780</span>
+            </div>
+            <div class="relative z-10 my-1 flex-1 rounded-xl bg-gradient-to-b from-pink-100 via-rose-200 to-rose-300 border-2 border-rose-400/80 flex items-center justify-center overflow-hidden">
+              <svg viewBox="0 0 220 135" class="w-full h-full">
+                <text x="14" y="28" font-size="14" opacity="0.85">💗</text>
+                <text x="184" y="26" font-size="15" opacity="0.9">💖</text>
+                <text x="20" y="112" font-size="12" opacity="0.8">💕</text>
+                <text x="185" y="114" font-size="13" opacity="0.85">💗</text>
+                <g transform="translate(45, 18)">
+                  <path d="M12,92 Q36,78 60,92 L65,122 L7,122 Z" fill="#2d1f27" />
+                  <rect x="17" y="34" width="38" height="42" rx="18" fill="#fde2d7" />
+                  <path d="M12,48 Q10,16 36,14 Q62,16 60,48 Q54,32 45,36 Q36,26 27,36 Q18,32 12,48 Z" fill="#2b181e" />
+                  <rect x="20" y="49" width="13" height="9" rx="2" fill="none" stroke="#3b262e" stroke-width="1.8" />
+                  <rect x="39" y="49" width="13" height="9" rx="2" fill="none" stroke="#3b262e" stroke-width="1.8" />
+                  <line x1="33" y1="53" x2="39" y2="53" stroke="#3b262e" stroke-width="1.8" />
+                  <circle cx="26.5" cy="53.5" r="2" fill="#2b181e" />
+                  <circle cx="45.5" cy="53.5" r="2" fill="#2b181e" />
+                  <path d="M33,63 Q36,66 39,63" fill="none" stroke="#9f1239" stroke-width="1.5" stroke-linecap="round" />
+                </g>
+                <g transform="translate(107, 20)">
+                  <path d="M8,42 Q4,88 12,118 L64,118 Q72,88 68,42 Q64,12 38,12 Q12,12 8,42 Z" fill="#5c2d31" />
+                  <path d="M16,90 Q38,78 60,90 L64,120 L12,120 Z" fill="#261921" />
+                  <rect x="19" y="34" width="38" height="41" rx="18" fill="#fde2d7" />
+                  <path d="M15,46 Q18,16 38,16 Q58,16 61,46 Q50,30 38,37 Q26,30 15,46 Z" fill="#6e373b" />
+                  <circle cx="28" cy="53" r="2.2" fill="#2b181e" />
+                  <circle cx="48" cy="53" r="2.2" fill="#2b181e" />
+                  <path d="M35,62 Q38,65 41,62" fill="none" stroke="#9f1239" stroke-width="1.5" stroke-linecap="round" />
+                </g>
+              </svg>
+            </div>
+            <div class="relative z-10 text-center bg-white/90 rounded-full px-2 py-0.5 border border-rose-300">
+              <span class="text-[8px] font-black text-rose-800 block truncate">O melhor casal • Amor Destinado +40</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCardArtHtml(card, heightClass, large) {
+        const style = TYPE_STYLES[card.type] || TYPE_STYLES.Especial;
+        const isPeIsa = card.number === 1 || normalizeText(card.name) === 'pe e isa';
+        const isHolo = ['Rara Holo', 'Ultra Rara', 'Ilustração Rara', 'Especial'].includes(card.rarity);
+
+        if (card.imageUrl && card.imageUrl.trim() !== '') {
+          const fallbackHtml = isPeIsa ? `<div class="hidden w-full h-full">${getPeIsaFallbackSvg(large)}</div>` : '';
+          return `
+            <div class="relative overflow-hidden rounded-xl bg-pink-100 border border-white/80 shadow-inner ${heightClass} ${isHolo ? 'holo-sheen' : ''}">
+              <img
+                src="${escapeHtml(card.imageUrl)}"
+                alt="${escapeHtml(card.name)}"
+                class="w-full h-full ${isPeIsa ? 'object-contain bg-pink-50' : 'object-cover'}"
+                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');"
+              />
+              ${fallbackHtml}
+            </div>
+          `;
+        }
+
+        if (isPeIsa) {
+          return `
+            <div class="relative overflow-hidden rounded-xl border border-rose-300 shadow-inner ${heightClass} holo-sheen">
+              ${getPeIsaFallbackSvg(large)}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="relative overflow-hidden rounded-xl bg-gradient-to-br ${style.bg} border border-white/80 flex flex-col items-center justify-center shadow-inner ${heightClass} ${isHolo ? 'holo-sheen' : ''}">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/95 shadow-sm flex items-center justify-center text-xl sm:text-2xl border-2" style="border-color: ${style.accent}">
+              ${style.icon}
+            </div>
+            <span class="mt-1.5 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/85" style="color: ${style.accent}">
+              ${fmtNum(card.number)}
+            </span>
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // 6. NAVEGAÇÃO E AUTENTICAÇÃO ADMIN
+      // =====================================================================
+      function switchTab(tab, updateHash) {
+        const viewCol = document.getElementById('view-collector');
+        const viewAdm = document.getElementById('view-admin');
+        const topCol = document.getElementById('top-btn-collector');
+        const topAdm = document.getElementById('top-btn-admin');
+        const botCol = document.getElementById('bot-btn-collector');
+        const botAdm = document.getElementById('bot-btn-admin');
+
+        if (!viewCol || !viewAdm) return;
+
+        if (updateHash) {
+          try {
+            history.replaceState(null, '', tab === 'admin' ? '#admin' : '#colecionador');
+          } catch (err) {}
+        }
+
+        if (tab === 'collector') {
+          viewCol.classList.remove('hidden');
+          viewAdm.classList.add('hidden');
+
+          if (topCol) topCol.className = 'px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-xs';
+          if (topAdm) topAdm.className = 'px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all text-slate-700 hover:bg-white';
+
+          if (botCol) botCol.className = 'flex-1 py-2.5 rounded-2xl text-xs font-black bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-xs';
+          if (botAdm) botAdm.className = 'flex-1 py-2.5 rounded-2xl text-xs font-black bg-purple-50 text-slate-700';
+
+          renderAll();
+        } else {
+          viewCol.classList.add('hidden');
+          viewAdm.classList.remove('hidden');
+
+          if (topAdm) topAdm.className = 'px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all bg-slate-800 text-white shadow-xs';
+          if (topCol) topCol.className = 'px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all text-slate-700 hover:bg-white';
+
+          if (botAdm) botAdm.className = 'flex-1 py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-white shadow-xs';
+          if (botCol) botCol.className = 'flex-1 py-2.5 rounded-2xl text-xs font-black bg-purple-50 text-slate-700';
+
+          updateAdminAuthView();
+          renderAll();
+        }
+      }
+
+      function updateAdminAuthView() {
+        const lockBox = document.getElementById('admin-pin-lock');
+        const contentBox = document.getElementById('admin-content');
+        const pinInput = document.getElementById('admin-pin-input');
+        const pinError = document.getElementById('admin-pin-error');
+
+        if (!lockBox || !contentBox) return;
+
+        if (state.isAdminAuthenticated) {
+          lockBox.classList.add('hidden');
+          contentBox.classList.remove('hidden');
+        } else {
+          lockBox.classList.remove('hidden');
+          contentBox.classList.add('hidden');
+          if (pinError) pinError.classList.add('hidden');
+          if (pinInput) pinInput.value = '';
+        }
+      }
+
+      function handleAdminLogin(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const pinInput = document.getElementById('admin-pin-input');
+        const pinError = document.getElementById('admin-pin-error');
+        const entered = String(pinInput.value || '').trim();
+
+        if (entered === ADMIN_SECRET_PIN) {
+          PokeAudio.playClickSfx();
+          state.isAdminAuthenticated = true;
+          try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (err) {}
+          pinInput.value = '';
+          pinError.classList.add('hidden');
+          updateAdminAuthView();
+          renderAll();
+          showToast('Bem-vinda ao Painel da Isa ♡');
+        } else {
+          PokeAudio.playErrorSfx();
+          pinError.classList.remove('hidden');
+          pinInput.value = '';
+        }
+      }
+
+      function handleAdminLogout() {
+        PokeAudio.playClickSfx();
+        state.isAdminAuthenticated = false;
+        try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
+        updateAdminAuthView();
+        showToast('Painel bloqueado 🔒');
+      }
+
+      // =====================================================================
+      // 7. DESBLOQUEIO DE CARTAS PELO NOME (COLECIONADOR)
+      // =====================================================================
+      function unlockCardByName(rawName) {
+        const query = normalizeText(rawName);
+        if (!query) return { ok: false, reason: 'empty' };
+
+        const idx = state.cards.findIndex((c) => normalizeText(c.name) === query);
+        if (idx === -1) return { ok: false, reason: 'not_found' };
+
+        const found = state.cards[idx];
+        if (found.unlocked === true) {
+          return { ok: true, already: true, card: found };
+        }
+
+        found.unlocked = true;
+        found.updatedAt = Date.now();
+        state.lastUnlockedCardId = found.id;
+
+        const saved = saveState(true);
+        return { ok: true, already: false, card: found, saved };
+      }
+
+      function handleUnlockSubmit(e) {
+        e.preventDefault();
+        const inputEl = document.getElementById('unlock-input');
+        const feedbackEl = document.getElementById('unlock-feedback');
+        const rawVal = inputEl.value.trim();
+
+        if (!rawVal) return;
+
+        const res = unlockCardByName(rawVal);
+
+        if (!res.ok) {
+          PokeAudio.playErrorSfx();
+          feedbackEl.className = 'mt-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-900/90 text-amber-200 border border-amber-300/30';
+          feedbackEl.textContent = `⚠️ Nenhuma carta física corresponde a "${rawVal}". Confira o nome escrito na carta!`;
+          feedbackEl.classList.remove('hidden');
+          return;
+        }
+
+        if (res.already) {
+          PokeAudio.playClickSfx();
+          feedbackEl.className = 'mt-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white/95 text-rose-600 shadow-xs';
+          feedbackEl.textContent = `💖 A carta ${fmtNum(res.card.number)} — ${res.card.name} já está desbloqueada no seu álbum!`;
+          feedbackEl.classList.remove('hidden');
+          inputEl.value = '';
+          openRevealModal(res.card.id, false);
+          return;
+        }
+
+        inputEl.value = '';
+        feedbackEl.className = 'mt-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white text-emerald-700 shadow-xs';
+        feedbackEl.textContent = `🎉 Parabéns, você desbloqueou a carta ${res.card.name} (${fmtNum(res.card.number)} • ${fmtPrice(res.card.price)})!`;
+        feedbackEl.classList.remove('hidden');
+
+        // Reseta filtros para a carta revelada aparecer imediatamente na grade
+        state.collectorFilter = 'all';
+        state.collectorTypeFilter = 'all';
+        document.getElementById('cfilter-all').className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-slate-800 text-white';
+        document.getElementById('cfilter-unlocked').className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-rose-50 text-rose-600';
+        document.getElementById('cfilter-locked').className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-purple-50 text-purple-700';
+
+        const searchBox = document.getElementById('collector-search');
+        if (searchBox) searchBox.value = '';
+
+        renderAll();
+        openRevealModal(res.card.id, true);
+      }
+
+      // =====================================================================
+      // 8. RENDERIZAÇÃO DO ÁLBUM E DO PAINEL ADMIN
+      // =====================================================================
+      function renderAll() {
+        const total = state.cards.length;
+        const unlockedList = state.cards.filter((c) => Boolean(c.unlocked));
+        const producedList = state.cards.filter((c) => Boolean(c.produced));
+
+        const uCount = unlockedList.length;
+        const pCount = producedList.length;
+        const pendingCount = total - pCount;
+
+        const uPct = total > 0 ? Math.round((uCount / total) * 100) : 0;
+        const pPct = total > 0 ? Math.round((pCount / total) * 100) : 0;
+
+        const totalVal = state.cards.reduce((s, c) => s + (Number(c.price) || 0), 0);
+        const uVal = unlockedList.reduce((s, c) => s + (Number(c.price) || 0), 0);
+
+        document.getElementById('col-percent').textContent = uPct + '%';
+        document.getElementById('col-count').textContent = uCount;
+        document.getElementById('col-total').textContent = total;
+        document.getElementById('col-value').textContent = fmtPrice(uVal);
+        document.getElementById('col-total-value').textContent = fmtPrice(totalVal);
+        document.getElementById('col-bar').style.width = uPct + '%';
+
+        const subEl = document.getElementById('col-subtitle');
+        if (uCount === 0) {
+          subEl.innerHTML = `Digite o nome da sua primeira carta física ao lado para desbloqueá-la! Faltam <span class="font-bold">${total}</span> cartas.`;
+        } else {
+          subEl.innerHTML = `Você já revelou <strong class="text-rose-600">${uCount}</strong> carta(s) no seu álbum! Faltam <span class="font-bold">${total - uCount}</span> cartas.`;
+        }
+
+        document.getElementById('cfilter-all').textContent = `Todas (${total})`;
+        document.getElementById('cfilter-unlocked').textContent = `🔓 Desbloqueadas (${uCount})`;
+        document.getElementById('cfilter-locked').textContent = `🔒 Bloqueadas (${total - uCount})`;
+
+        document.getElementById('adm-total').textContent = total;
+        document.getElementById('adm-total-val').textContent = `Total: ${fmtPrice(totalVal)}`;
+        document.getElementById('adm-produced').textContent = pCount;
+        document.getElementById('adm-produced-pct').textContent = `${pPct}% concluído`;
+        document.getElementById('adm-pending').textContent = pendingCount;
+        document.getElementById('adm-unlocked').textContent = uCount;
+        document.getElementById('adm-unlocked-val').textContent = `${fmtPrice(uVal)} revelados`;
+        document.getElementById('adm-bar-label').textContent = `${pCount} de ${total} feitas (${pPct}%)`;
+        document.getElementById('adm-bar').style.width = pPct + '%';
+
+        document.getElementById('afilter-all').textContent = `Todas (${total})`;
+        document.getElementById('afilter-pending').textContent = `⏳ Pendentes (${pendingCount})`;
+        document.getElementById('afilter-produced').textContent = `✅ Produzidas (${pCount})`;
+        document.getElementById('afilter-unlocked').textContent = `♡ No Álbum Dele (${uCount})`;
+
+        renderTypePills();
+        renderAlbumGrid();
+        if (state.isAdminAuthenticated) {
+          renderAdminGrid();
+        }
+      }
+
+      function renderTypePills() {
+        const types = Object.keys(TYPE_STYLES);
+
+        const colContainer = document.getElementById('collector-type-pills');
+        colContainer.innerHTML =
+          `<button type="button" data-ctype="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap ${state.collectorTypeFilter === 'all' ? 'bg-rose-100 text-rose-700' : 'text-slate-500 hover:bg-slate-100'}">Todos os Elementos</button>` +
+          types.map((t) => `
+            <button type="button" data-ctype="${t}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap ${state.collectorTypeFilter === t ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}">
+              ${TYPE_STYLES[t].icon} ${t}
+            </button>
+          `).join('');
+
+        const admContainer = document.getElementById('admin-type-pills');
+        admContainer.innerHTML =
+          `<button type="button" data-atype="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap ${state.adminTypeFilter === 'all' ? 'bg-rose-100 text-rose-700' : 'text-slate-500 hover:bg-slate-100'}">Todos os Elementos</button>` +
+          types.map((t) => `
+            <button type="button" data-atype="${t}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap ${state.adminTypeFilter === t ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}">
+              ${TYPE_STYLES[t].icon} ${t}
+            </button>
+          `).join('');
+      }
+
+      function renderAlbumGrid() {
+        const grid = document.getElementById('collector-grid');
+        const q = normalizeText(document.getElementById('collector-search').value);
+
+        const list = state.cards.filter((c) => {
+          const isUnlocked = Boolean(c.unlocked);
+          if (state.collectorFilter === 'unlocked' && !isUnlocked) return false;
+          if (state.collectorFilter === 'locked' && isUnlocked) return false;
+          if (state.collectorTypeFilter !== 'all' && c.type !== state.collectorTypeFilter) return false;
+          if (q !== '') {
+            const code = fmtNum(c.number).toLowerCase();
+            const numStr = String(c.number);
+            if (isUnlocked) {
+              return normalizeText(c.name).includes(q) || code.includes(q) || numStr === q;
+            }
+            return code.includes(q) || numStr === q;
+          }
+          return true;
+        });
+
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white/90 rounded-3xl p-10 text-center border border-rose-100 text-sm font-bold text-slate-500">Nenhuma carta encontrada com esses filtros.</div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map((card) => {
+          const style = TYPE_STYLES[card.type] || TYPE_STYLES.Especial;
+          const rarity = RARITY_STYLES[card.rarity] || RARITY_STYLES.Comum;
+          const isUnlocked = Boolean(card.unlocked);
+          const isJustUnlocked = card.id === state.lastUnlockedCardId;
+
+          if (isUnlocked) {
+            return `
+              <div id="album-slot-${card.id}" class="flex flex-col ${isJustUnlocked ? 'just-unlocked-glow' : ''}">
+                <button type="button" data-open-card="${card.id}" class="group relative flex-1 flex flex-col justify-between p-2.5 sm:p-3 rounded-2xl bg-gradient-to-b ${style.bg} border-2 ${style.border} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all text-left overflow-hidden">
+                  <div class="w-full flex items-center justify-between gap-1 mb-1.5">
+                    <span class="text-[11px] font-black text-slate-800 bg-white/90 px-2 py-0.5 rounded-full">${fmtNum(card.number)}</span>
+                    <span class="text-[10px] font-bold text-slate-700 bg-white/80 px-1.5 py-0.5 rounded-full">${style.icon} ${card.type}</span>
+                  </div>
+
+                  ${renderCardArtHtml(card, 'w-full h-36 sm:h-40', false)}
+
+                  <div class="w-full mt-2">
+                    <h3 class="font-black text-slate-900 text-xs sm:text-sm truncate">${escapeHtml(card.name)}</h3>
+                  </div>
+
+                  <div class="w-full mt-2 pt-1.5 border-t border-black/10 flex items-center justify-between gap-1">
+                    <span class="text-[9px] px-1.5 py-0.5 rounded-md border ${rarity.badge} truncate">${card.rarity}</span>
+                  </div>
+                </button>
+                <div class="mt-1.5 text-center">
+                  <span class="inline-block text-xs font-black text-emerald-800 bg-white/95 px-2.5 py-0.5 rounded-full border border-emerald-200 shadow-2xs">${fmtPrice(card.price)}</span>
+                </div>
+              </div>
+            `;
+          } else {
+            return `
+              <div id="album-slot-${card.id}" class="flex flex-col">
+                <button type="button" data-hint-card="${card.id}" class="group relative flex-1 flex flex-col justify-between p-2.5 sm:p-3 rounded-2xl bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-2 border-slate-700 shadow-sm hover:border-rose-400 transition-all text-left overflow-hidden">
+                  <div class="w-full flex items-center justify-between gap-1">
+                    <span class="text-[11px] font-extrabold text-slate-200 bg-slate-800 px-2 py-0.5 rounded-full border border-slate-700">${fmtNum(card.number)}</span>
+                    <span class="text-[10px] font-bold text-slate-300 bg-slate-800/80 px-1.5 py-0.5 rounded-full">${style.icon} ${card.type}</span>
+                  </div>
+
+                  <div class="my-5 flex flex-col items-center justify-center">
+                    <div class="relative w-14 h-14 rounded-full border-4 border-slate-700 overflow-hidden">
+                      <div class="w-full h-1/2 bg-rose-950/70"></div>
+                      <div class="w-full h-1/2 bg-slate-800"></div>
+                      <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 bg-slate-700"></div>
+                      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-900 border-4 border-slate-700 flex items-center justify-center text-[9px] text-slate-400">🔒</div>
+                    </div>
+                    <span class="mt-2 text-xs font-black text-slate-400 tracking-widest">???</span>
+                  </div>
+
+                  <div class="w-full pt-2 border-t border-slate-800 flex items-center justify-between gap-1">
+                    <span class="text-[9px] px-1.5 py-0.5 rounded-md border ${rarity.badge} truncate">${card.rarity}</span>
+                  </div>
+                </button>
+                <div class="mt-1.5 text-center">
+                  <span class="inline-block text-xs font-black text-slate-700 bg-white/95 px-2.5 py-0.5 rounded-full border border-slate-200 shadow-2xs">${fmtPrice(card.price)}</span>
+                </div>
+              </div>
+            `;
+          }
+        }).join('');
+      }
+
+      function renderAdminGrid() {
+        const grid = document.getElementById('admin-grid');
+        const q = normalizeText(document.getElementById('admin-search').value);
+
+        const list = state.cards.filter((c) => {
+          if (state.adminFilter === 'pending' && c.produced) return false;
+          if (state.adminFilter === 'produced' && !c.produced) return false;
+          if (state.adminFilter === 'unlocked' && !c.unlocked) return false;
+          if (state.adminTypeFilter !== 'all' && c.type !== state.adminTypeFilter) return false;
+          if (q !== '') {
+            const code = fmtNum(c.number).toLowerCase();
+            return normalizeText(c.name).includes(q) || code.includes(q) || String(c.number) === q;
+          }
+          return true;
+        });
+
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 text-sm font-bold text-slate-500">Nenhuma carta encontrada com esses filtros.</div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map((card) => {
+          const style = TYPE_STYLES[card.type] || TYPE_STYLES.Especial;
+          const rarity = RARITY_STYLES[card.rarity] || RARITY_STYLES.Comum;
+
+          return `
+            <div class="rounded-2xl p-3.5 border-2 transition-all flex flex-col justify-between bg-white shadow-2xs ${card.produced ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200'}">
+              <div class="flex items-center gap-3">
+                <div class="w-16 h-20 shrink-0">${renderCardArtHtml(card, 'w-full h-full', false)}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="text-xs font-black text-slate-500">${fmtNum(card.number)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${style.icon} ${card.type}</span>
+                    ${card.unlocked ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-600 font-bold">♡ No álbum</span>' : ''}
+                  </div>
+                  <h3 class="font-black text-slate-800 text-base truncate mt-0.5">${escapeHtml(card.name)}</h3>
+                  <div class="mt-1 flex items-center gap-1.5">
+                    <span class="text-[10px] px-1.5 py-0.5 rounded-md border ${rarity.badge}">${card.rarity}</span>
+                    <span class="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">${fmtPrice(card.price)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                <button type="button" data-toggle-produced="${card.id}" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition-all ${card.produced ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-900 hover:bg-amber-200'}">
+                  ${card.produced ? '✅ Produzida à mão' : '○ Marcar Produzida'}
+                </button>
+                <button type="button" data-edit-card="${card.id}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-bold text-xs">
+                  📷 Editar / Foto
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // =====================================================================
+      // 9. MODAIS DE REVELAÇÃO, FOGOS DE ARTIFÍCIO E EDIÇÃO
+      // =====================================================================
+      function startFireworksAnimation() {
+        const canvas = document.getElementById('fireworks-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#fb7185', '#fbbf24', '#38bdf8', '#c084fc', '#34d399', '#f43f5e', '#fde047'];
+        const particles = [];
+
+        function spawnBurst(x, y) {
+          const count = 52;
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.25);
+            const speed = 2.4 + Math.random() * 5.8;
+            particles.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              alpha: 1,
+              decay: 0.012 + Math.random() * 0.014,
+              size: 2.5 + Math.random() * 3.5,
+              color: colors[Math.floor(Math.random() * colors.length)]
+            });
+          }
+        }
+
+        spawnBurst(canvas.width * 0.28, canvas.height * 0.26);
+        spawnBurst(canvas.width * 0.72, canvas.height * 0.24);
+        setTimeout(() => {
+          if (state.fireworksAnimId) spawnBurst(canvas.width * 0.5, canvas.height * 0.2);
+        }, 350);
+        setTimeout(() => {
+          if (state.fireworksAnimId) {
+            spawnBurst(canvas.width * 0.22, canvas.height * 0.45);
+            spawnBurst(canvas.width * 0.78, canvas.height * 0.42);
+          }
+        }, 780);
+
+        let frame = 0;
+        function loop() {
+          frame++;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          if (frame % 48 === 0 && frame < 260) {
+            spawnBurst(
+              canvas.width * (0.2 + Math.random() * 0.6),
+              canvas.height * (0.18 + Math.random() * 0.34)
+            );
+          }
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.07;
+            p.vx *= 0.98;
+            p.alpha -= p.decay;
+
+            if (p.alpha <= 0) {
+              particles.splice(i, 1);
+              continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          if (particles.length > 0 || frame < 265) {
+            state.fireworksAnimId = requestAnimationFrame(loop);
+          } else {
+            state.fireworksAnimId = null;
+          }
+        }
+
+        if (state.fireworksAnimId) cancelAnimationFrame(state.fireworksAnimId);
+        state.fireworksAnimId = requestAnimationFrame(loop);
+      }
+
+      function stopFireworksAnimation() {
+        if (state.fireworksAnimId) {
+          cancelAnimationFrame(state.fireworksAnimId);
+          state.fireworksAnimId = null;
+        }
+        const canvas = document.getElementById('fireworks-canvas');
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      function openRevealModal(id, isNewUnlock) {
+        const card = state.cards.find((c) => c.id === id);
+        if (!card) return;
+
+        const style = TYPE_STYLES[card.type] || TYPE_STYLES.Especial;
+        const rarity = RARITY_STYLES[card.rarity] || RARITY_STYLES.Comum;
+        const isPeIsa = card.number === 1 || normalizeText(card.name) === 'pe e isa';
+
+        const badge = document.getElementById('reveal-badge');
+        const nameSpan = document.getElementById('reveal-unlocked-name');
+        if (isNewUnlock) {
+          if (nameSpan) nameSpan.textContent = card.name;
+          badge.classList.remove('hidden');
+          // Toca o jingle de captura + música animada de comemoração!
+          PokeAudio.playUnlockFanfare();
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        const box = document.getElementById('reveal-card-box');
+        box.className = `w-full rounded-3xl p-4 sm:p-5 bg-gradient-to-b ${style.bg} border-4 ${style.border} shadow-2xl`;
+
+        let detailsHtml = '';
+        if (isPeIsa) {
+          detailsHtml = `
+            <div class="mt-2 space-y-1.5 text-xs text-slate-700">
+              <p class="font-extrabold text-rose-600">Estágio 1 • PS 780 • Evolui de Howlter • O melhor casal ♡</p>
+              <p><strong>Amor Destinado (+40):</strong> Eles sempre dão o melhor de si, são uma boa equipe, independente de tudo, sempre com a memória de tudo.</p>
+              <div class="flex flex-wrap gap-1 pt-1 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold">💕 Explosão de beijos</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold">💕 Sempre se escolher</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold">💕 Abraços por uma hora</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 pt-1 text-[10px]">
+                <div class="p-1.5 rounded-lg bg-rose-50/80 border border-rose-200">
+                  <strong class="text-rose-800 block">Fraquezas:</strong> Se separar por muito tempo ♡
+                </div>
+                <div class="p-1.5 rounded-lg bg-rose-50/80 border border-rose-200">
+                  <strong class="text-rose-800 block">Cancelamento:</strong> Sempre voltar um para o outro ♡
+                </div>
+              </div>
+              <p class="italic text-[11px] text-slate-500 pt-1">"No matter where life takes us, our hearts will always find each other. ♡"</p>
+            </div>
+          `;
+        } else {
+          detailsHtml = `<p class="mt-2 text-xs text-slate-700 leading-relaxed">${escapeHtml(card.note)}</p>`;
+        }
+
+        box.innerHTML = `
+          <div class="flex items-center justify-between mb-3 gap-1">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-full bg-white/95 text-slate-900 font-black text-xs">${fmtNum(card.number)}/113</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${style.badge}">${style.icon} ${card.type}</span>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-600 text-white font-black text-xs">${fmtPrice(card.price)}</span>
+          </div>
+
+          ${renderCardArtHtml(card, isPeIsa ? 'w-full h-72 sm:h-80' : 'w-full h-52 sm:h-60', true)}
+
+          <div class="mt-3.5 bg-white/95 rounded-2xl p-4 border border-white shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xl font-black text-slate-800">${escapeHtml(card.name)}</h2>
+              <span class="px-2 py-0.5 rounded-full text-[11px] border ${rarity.badge}">${rarity.label}</span>
+            </div>
+            ${detailsHtml}
+          </div>
+        `;
+
+        const modal = document.getElementById('reveal-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        if (isNewUnlock) {
+          startFireworksAnimation();
+        }
+      }
+
+      function closeRevealModal() {
+        stopFireworksAnimation();
+        // Retorna suavemente para a trilha calminha de fundo ao voltar para a coleção!
+        PokeAudio.playClickSfx();
+        PokeAudio.setMode('calm');
+
+        const modal = document.getElementById('reveal-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+
+        renderAll();
+        if (state.lastUnlockedCardId) {
+          const slotEl = document.getElementById('album-slot-' + state.lastUnlockedCardId);
+          if (slotEl) {
+            setTimeout(() => {
+              slotEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+          }
+        }
+      }
+
+      function openEditorModal(id) {
+        const typeSel = document.getElementById('edit-type');
+        typeSel.innerHTML = Object.keys(TYPE_STYLES).map((t) => `<option value="${t}">${TYPE_STYLES[t].icon} ${t}</option>`).join('');
+
+        const rarSel = document.getElementById('edit-rarity');
+        rarSel.innerHTML = Object.keys(RARITY_STYLES).map((r) => `<option value="${r}">${r}</option>`).join('');
+
+        const card = id ? state.cards.find((c) => c.id === id) : null;
+        document.getElementById('editor-title').textContent = card ? `Editar ${fmtNum(card.number)} — ${card.name}` : 'Nova Carta Personalizada';
+        document.getElementById('edit-id').value = card ? card.id : '';
+        document.getElementById('edit-number').value = card ? card.number : state.cards.length + 1;
+        document.getElementById('edit-name').value = card ? card.name : '';
+        document.getElementById('edit-type').value = card ? card.type : 'Fogo';
+        document.getElementById('edit-rarity').value = card ? card.rarity : 'Comum';
+        document.getElementById('edit-price').value = card ? card.price : 2;
+        document.getElementById('edit-note').value = card ? card.note : '';
+        document.getElementById('edit-produced').checked = card ? Boolean(card.produced) : false;
+        document.getElementById('edit-unlocked').checked = card ? Boolean(card.unlocked) : false;
+
+        state.tempUploadedImage = card ? (card.imageUrl || '') : '';
+        document.getElementById('edit-image-url').value = state.tempUploadedImage.startsWith('data:') ? '' : state.tempUploadedImage;
+
+        updateEditorPreview(state.tempUploadedImage);
+
+        const modal = document.getElementById('editor-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEditorModal() {
+        const modal = document.getElementById('editor-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function updateEditorPreview(src) {
+        const box = document.getElementById('edit-preview-box');
+        const img = document.getElementById('edit-preview-img');
+        if (src) {
+          img.src = src;
+          box.classList.remove('hidden');
+          box.classList.add('flex');
+        } else {
+          img.src = '';
+          box.classList.add('hidden');
+          box.classList.remove('flex');
+        }
+      }
+
+      function autoPersistEditorChanges(silent) {
+        const id = document.getElementById('edit-id').value;
+        if (!id) return false;
+
+        const nameVal = document.getElementById('edit-name').value.trim();
+        if (!nameVal) return false;
+
+        const urlInput = document.getElementById('edit-image-url').value.trim();
+        const finalImg = urlInput || state.tempUploadedImage;
+
+        const payload = {
+          id,
+          number: Number(document.getElementById('edit-number').value) || 1,
+          name: nameVal,
+          type: document.getElementById('edit-type').value,
+          rarity: document.getElementById('edit-rarity').value,
+          price: Number(document.getElementById('edit-price').value) || 0,
+          imageUrl: finalImg,
+          note: document.getElementById('edit-note').value.trim(),
+          produced: document.getElementById('edit-produced').checked,
+          unlocked: document.getElementById('edit-unlocked').checked,
+          updatedAt: Date.now()
+        };
+
+        state.cards = state.cards.map((c) => (c.id === id ? payload : c));
+        state.cards.sort((a, b) => a.number - b.number);
+
+        const ok = saveState(true);
+        renderAll();
+        if (!silent && ok) {
+          showToast('✓ Alteração salva automaticamente!');
+        }
+        return ok;
+      }
+
+      function handleCardImageUpload(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX = 480;
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > MAX) { h *= MAX / w; w = MAX; }
+            else if (h > MAX) { w *= MAX / h; h = MAX; }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            state.tempUploadedImage = canvas.toDataURL('image/jpeg', 0.78);
+            document.getElementById('edit-image-url').value = '';
+            updateEditorPreview(state.tempUploadedImage);
+
+            if (document.getElementById('edit-id').value) {
+              const saved = autoPersistEditorChanges(true);
+              if (saved) showToast('📷 Foto salva automaticamente na carta!');
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function saveEditedCard(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const id = document.getElementById('edit-id').value;
+        const urlInput = document.getElementById('edit-image-url').value.trim();
+        const finalImg = urlInput || state.tempUploadedImage;
+
+        const payload = {
+          id: id || 'card_' + Date.now(),
+          number: Number(document.getElementById('edit-number').value) || 1,
+          name: document.getElementById('edit-name').value.trim(),
+          type: document.getElementById('edit-type').value,
+          rarity: document.getElementById('edit-rarity').value,
+          price: Number(document.getElementById('edit-price').value) || 0,
+          imageUrl: finalImg,
+          note: document.getElementById('edit-note').value.trim(),
+          produced: document.getElementById('edit-produced').checked,
+          unlocked: document.getElementById('edit-unlocked').checked,
+          updatedAt: Date.now()
+        };
+
+        if (!payload.name) {
+          showToast('Digite o nome da carta antes de salvar.');
+          return;
+        }
+
+        if (id) {
+          state.cards = state.cards.map((c) => (c.id === id ? payload : c));
+        } else {
+          state.cards.push(payload);
+        }
+        state.cards.sort((a, b) => a.number - b.number);
+
+        saveState(true);
+        PokeAudio.playClickSfx();
+        closeEditorModal();
+        renderAll();
+        showToast('✓ Carta confirmada e salva!');
+      }
+
+      // =====================================================================
+      // 10. AUTO-TESTE COMPLETO, RESET E BACKUP
+      // =====================================================================
+      function runDiagnosticsSuite() {
+        PokeAudio.playClickSfx();
+        const diagBox = document.getElementById('diagnostic-box');
+        const diagList = document.getElementById('diagnostic-list');
+        const results = [];
+        const snapshot = JSON.stringify(state.cards);
+
+        try {
+          // 1. Teste de gravação no localStorage
+          const saveOk = saveState(true);
+          results.push(saveOk
+            ? '✅ 1/4 Salvamento automático no localStorage confirmado com sucesso.'
+            : '❌ 1/4 Falha ao confirmar gravação no localStorage.');
+
+          // 2. Teste de desbloqueio da PB001 ("Pe e Isa")
+          const target = state.cards.find((c) => c.id === 'card_001');
+          if (target) {
+            target.unlocked = false;
+            const unlockRes = unlockCardByName('Pe e Isa');
+            const rawAfter = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const savedCard = rawAfter.find((c) => c.id === 'card_001');
+            results.push(unlockRes.ok && savedCard && savedCard.unlocked === true
+              ? '✅ 2/4 Desbloqueio funcional de "Pe e Isa" e gravação na grade validados.'
+              : '❌ 2/4 Falha no desbloqueio funcional.');
+          }
+
+          // 3. Teste de persistência de foto na carta
+          if (target) {
+            const testPixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+            target.imageUrl = testPixel;
+            saveState(true);
+            const rawPhoto = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').find((c) => c.id === 'card_001');
+            results.push(rawPhoto && rawPhoto.imageUrl === testPixel
+              ? '✅ 3/4 Upload e persistência de foto na figurinha validados.'
+              : '❌ 3/4 Falha ao salvar foto na figurinha.');
+          }
+
+          // 4. Restaura snapshot original do usuário sem perder nada
+          state.cards = JSON.parse(snapshot);
+          saveState(true);
+          renderAll();
+          results.push('✅ 4/4 Estado original restaurado intacto. Tudo pronto!');
+        } catch (err) {
+          results.push('⚠️ Erro durante o teste: ' + err.message);
+        }
+
+        diagList.innerHTML = results.map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+        diagBox.classList.remove('hidden');
+        showToast('Teste completo finalizado! 🧪');
+      }
+
+      function resetAlbumForTest() {
+        PokeAudio.playClickSfx();
+        state.cards = buildInitialCatalog();
+        state.lastUnlockedCardId = null;
+        saveState(true);
+        renderAll();
+        showToast('🔄 Álbum resetado para 0/113 (PB001 bloqueada pronta para teste)!');
+      }
+
+      function exportBackup() {
+        PokeAudio.playClickSfx();
+        try {
+          const data = JSON.stringify({ project: 'Pokébook ♡', exportedAt: new Date().toISOString(), cards: state.cards }, null, 2);
+          const blob = new Blob([data], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `pokebook-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Backup exportado! 📦');
+        } catch (err) {
+          showToast('Erro ao exportar backup.');
+        }
+      }
+
+      function importBackup(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const list = Array.isArray(parsed) ? parsed : parsed.cards;
+            if (Array.isArray(list) && list.length > 0) {
+              const now = Date.now();
+              state.cards = list
+                .map((item) => ({ ...item, updatedAt: now }))
+                .sort((a, b) => (a.number || 0) - (b.number || 0));
+              saveState(true);
+              renderAll();
+              PokeAudio.playClickSfx();
+              showToast(`${state.cards.length} cartas restauradas e salvas! 🎉`);
+            } else {
+              showToast('Arquivo inválido.');
+            }
+          } catch (err) {
+            showToast('Erro ao ler arquivo JSON.');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      }
+
+      // =====================================================================
+      // 11. EVENTOS DELEGADOS E INICIALIZAÇÃO DE ÁUDIO
+      // =====================================================================
+      function bindEvents() {
+        // Inicia a trilha sonora calminha no primeiro toque/clique na tela
+        const unlockAudioOnFirstGesture = () => {
+          PokeAudio.startBgm();
+        };
+        document.addEventListener('pointerdown', unlockAudioOnFirstGesture, { once: true });
+        document.addEventListener('keydown', unlockAudioOnFirstGesture, { once: true });
+
+        document.getElementById('btn-audio-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          PokeAudio.toggleMute();
+        });
+
+        document.addEventListener('click', (e) => {
+          const navBtn = e.target.closest('[data-nav]');
+          if (navBtn) {
+            PokeAudio.playClickSfx();
+            switchTab(navBtn.getAttribute('data-nav'), true);
+            return;
+          }
+
+          const cFilterBtn = e.target.closest('[data-cfilter]');
+          if (cFilterBtn) {
+            PokeAudio.playClickSfx();
+            state.collectorFilter = cFilterBtn.getAttribute('data-cfilter');
+            document.getElementById('cfilter-all').className = `px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.collectorFilter === 'all' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'}`;
+            document.getElementById('cfilter-unlocked').className = `px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.collectorFilter === 'unlocked' ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-600'}`;
+            document.getElementById('cfilter-locked').className = `px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.collectorFilter === 'locked' ? 'bg-slate-700 text-white' : 'bg-purple-50 text-purple-700'}`;
+            renderAlbumGrid();
+            return;
+          }
+
+          const cTypeBtn = e.target.closest('[data-ctype]');
+          if (cTypeBtn) {
+            PokeAudio.playClickSfx();
+            state.collectorTypeFilter = cTypeBtn.getAttribute('data-ctype');
+            renderTypePills();
+            renderAlbumGrid();
+            return;
+          }
+
+          const aFilterBtn = e.target.closest('[data-afilter]');
+          if (aFilterBtn) {
+            PokeAudio.playClickSfx();
+            state.adminFilter = aFilterBtn.getAttribute('data-afilter');
+            document.getElementById('afilter-all').className = `px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.adminFilter === 'all' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'}`;
+            document.getElementById('afilter-pending').className = `px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.adminFilter === 'pending' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800'}`;
+            document.getElementById('afilter-produced').className = `px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.adminFilter === 'produced' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700'}`;
+            document.getElementById('afilter-unlocked').className = `px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${state.adminFilter === 'unlocked' ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-600'}`;
+            renderAdminGrid();
+            return;
+          }
+
+          const aTypeBtn = e.target.closest('[data-atype]');
+          if (aTypeBtn) {
+            PokeAudio.playClickSfx();
+            state.adminTypeFilter = aTypeBtn.getAttribute('data-atype');
+            renderTypePills();
+            renderAdminGrid();
+            return;
+          }
+
+          const openCardBtn = e.target.closest('[data-open-card]');
+          if (openCardBtn) {
+            PokeAudio.playClickSfx();
+            openRevealModal(openCardBtn.getAttribute('data-open-card'), false);
+            return;
+          }
+
+          const hintCardBtn = e.target.closest('[data-hint-card]');
+          if (hintCardBtn) {
+            PokeAudio.playClickSfx();
+            const c = state.cards.find((item) => item.id === hintCardBtn.getAttribute('data-hint-card'));
+            if (c) {
+              const feedbackEl = document.getElementById('unlock-feedback');
+              feedbackEl.className = 'mt-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-900/90 text-amber-200 border border-amber-300/30';
+              feedbackEl.textContent = `🔒 A carta ${fmtNum(c.number)} (${c.type} • ${c.rarity} • ${fmtPrice(c.price)}) está bloqueada! Digite o nome dela acima para revelar.`;
+              feedbackEl.classList.remove('hidden');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            return;
+          }
+
+          const toggleProdBtn = e.target.closest('[data-toggle-produced]');
+          if (toggleProdBtn) {
+            const card = state.cards.find((c) => c.id === toggleProdBtn.getAttribute('data-toggle-produced'));
+            if (card) {
+              card.produced = !card.produced;
+              card.updatedAt = Date.now();
+              saveState(true);
+              PokeAudio.playClickSfx();
+              showToast(card.produced ? `${fmtNum(card.number)} ${card.name} marcada e salva! ✅` : `${fmtNum(card.number)} voltou para pendente e foi salva.`);
+              renderAll();
+            }
+            return;
+          }
+
+          const editCardBtn = e.target.closest('[data-edit-card]');
+          if (editCardBtn) {
+            PokeAudio.playClickSfx();
+            openEditorModal(editCardBtn.getAttribute('data-edit-card'));
+            return;
+          }
+        });
+
+        window.addEventListener('hashchange', () => {
+          const isAdm = window.location.hash === '#admin';
+          switchTab(isAdm ? 'admin' : 'collector', false);
+        });
+
+        document.getElementById('unlock-form').addEventListener('submit', handleUnlockSubmit);
+        document.getElementById('admin-pin-form').addEventListener('submit', handleAdminLogin);
+        document.getElementById('btn-lock-admin').addEventListener('click', handleAdminLogout);
+        document.getElementById('btn-new-card').addEventListener('click', () => { PokeAudio.playClickSfx(); openEditorModal(null); });
+        document.getElementById('btn-run-diagnostics').addEventListener('click', runDiagnosticsSuite);
+        document.getElementById('btn-close-diag').addEventListener('click', () => document.getElementById('diagnostic-box').classList.add('hidden'));
+        document.getElementById('btn-reset-album').addEventListener('click', resetAlbumForTest);
+        document.getElementById('btn-export-backup').addEventListener('click', exportBackup);
+        document.getElementById('input-import-backup').addEventListener('change', importBackup);
+
+        document.getElementById('btn-copy-col-link').addEventListener('click', () => {
+          PokeAudio.playClickSfx();
+          const base = window.location.href.split('#')[0];
+          copyToClipboard(base + '#colecionador', 'Link do Colecionador copiado! 🔗');
+        });
+        document.getElementById('btn-copy-adm-link').addEventListener('click', () => {
+          PokeAudio.playClickSfx();
+          const base = window.location.href.split('#')[0];
+          copyToClipboard(base + '#admin', 'Link da Administradora copiado! 🔗');
+        });
+
+        document.getElementById('collector-search').addEventListener('input', renderAlbumGrid);
+        document.getElementById('admin-search').addEventListener('input', renderAdminGrid);
+
+        // Modal Reveal
+        document.getElementById('btn-close-reveal').addEventListener('click', closeRevealModal);
+        document.getElementById('reveal-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'reveal-modal') closeRevealModal();
+        });
+
+        // Modal Editor + Auto-Save imediato
+        document.getElementById('btn-close-editor-top').addEventListener('click', closeEditorModal);
+        document.getElementById('btn-cancel-editor').addEventListener('click', closeEditorModal);
+        document.getElementById('editor-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'editor-modal') closeEditorModal();
+        });
+        document.getElementById('editor-form').addEventListener('submit', saveEditedCard);
+        document.getElementById('edit-file-input').addEventListener('change', handleCardImageUpload);
+        document.getElementById('btn-clear-image').addEventListener('click', () => {
+          state.tempUploadedImage = '';
+          document.getElementById('edit-image-url').value = '';
+          updateEditorPreview('');
+          if (document.getElementById('edit-id').value) {
+            autoPersistEditorChanges(true);
+            showToast('Foto removida e salva automaticamente!');
+          }
+        });
+
+        ['edit-number', 'edit-name', 'edit-type', 'edit-rarity', 'edit-price', 'edit-image-url', 'edit-note', 'edit-produced', 'edit-unlocked'].forEach((fieldId) => {
+          const el = document.getElementById(fieldId);
+          if (!el) return;
+          el.addEventListener('change', () => {
+            if (document.getElementById('edit-id').value) {
+              autoPersistEditorChanges(false);
+            }
+          });
+        });
+      }
+
+      // Inicialização
+      loadState();
+      bindEvents();
+      if (window.location.hash === '#admin') {
+        switchTab('admin', false);
+      } else {
+        renderAll();
+      }
+    })();
+  </script>
+</body>
+</html>
